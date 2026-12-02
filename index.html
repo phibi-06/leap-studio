@@ -1,0 +1,1782 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>LEAP — 1:1 Architectural CAD-to-3D Platform</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/controls/OrbitControls.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/exporters/GLTFExporter.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+  <style>
+    body {
+      font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+      background-color: #F7F6F2;
+      color: #0F172A;
+      -webkit-font-smoothing: antialiased;
+    }
+    .font-mono-tech { font-family: 'JetBrains Mono', monospace; }
+    ::-webkit-scrollbar { width: 5px; height: 5px; }
+    ::-webkit-scrollbar-track { background: transparent; }
+    ::-webkit-scrollbar-thumb { background: #CBD5E1; border-radius: 9999px; }
+    ::-webkit-scrollbar-thumb:hover { background: #94A3B8; }
+    input[type="range"] {
+      -webkit-appearance: none; appearance: none;
+      height: 4px; background: #E2E8F0; border-radius: 999px; outline: none;
+    }
+    input[type="range"]::-webkit-slider-thumb {
+      -webkit-appearance: none; appearance: none;
+      width: 14px; height: 14px; border-radius: 50%;
+      background: #004225; border: 2px solid #FFFFFF;
+      box-shadow: 0 1px 3px rgba(0,0,0,0.25); cursor: pointer;
+    }
+  </style>
+</head>
+<body class="h-screen w-screen flex flex-col overflow-hidden select-none">
+
+  <!-- ==================== VIEW 1: LOGIN SCREEN ==================== -->
+  <div id="view-login" class="fixed inset-0 z-50 flex items-center justify-center bg-[#F7F6F2] p-6">
+    <div class="w-full max-w-[420px] rounded-2xl border border-[#E4E4E0] bg-white p-8 shadow-[0_20px_50px_rgba(15,23,42,0.06)]">
+      <div class="flex flex-col items-center text-center mb-7">
+        <svg class="h-9 w-auto mb-2" viewBox="0 0 150 42" fill="none" xmlns="http://www.w3.org/2000/svg">
+          <path d="M6 8H13V31H28V37H6V8Z" fill="#004225"/>
+          <path d="M35 37C34 26 37 16 58 3C54 11 48 16 41 21C47 18 53 15 58 12C55 18 49 22 42 26C47 24 51 22 55 21C52 26 47 28 40 30L35 37Z" fill="#C59341"/>
+          <path d="M40 32H55L53 37H38L40 32Z" fill="#C59341"/>
+          <path d="M74 8H81L93 37H85.5L83 30.5H71.5L69 37H61.5L74 8ZM80.8 25L77.2 15.2L73.7 25H80.8Z" fill="#004225"/>
+          <path d="M99 8H112C118.5 8 122.5 11.8 122.5 17.5C122.5 23.2 118.5 27 112 27H106V37H99V8ZM111.2 21.3C114.2 21.3 115.8 19.8 115.8 17.5C115.8 15.2 114.2 13.7 111.2 13.7H106V21.3H111.2Z" fill="#004225"/>
+        </svg>
+        <p class="text-[11px] font-medium uppercase tracking-[0.16em] text-slate-400">
+          Live Explorable Architectural Previews
+        </p>
+      </div>
+
+      <form id="login-form" class="space-y-4">
+        <div>
+          <label class="block text-xs font-medium text-slate-600 mb-1.5">Username</label>
+          <input id="login-user" type="text" placeholder="anurag or admin" required
+            class="w-full rounded-lg border border-slate-200 bg-[#FAF9F6] px-3.5 py-2.5 text-sm text-slate-900 focus:border-[#004225] focus:bg-white focus:outline-none transition" />
+        </div>
+        <div>
+          <label class="block text-xs font-medium text-slate-600 mb-1.5">Password</label>
+          <input id="login-pass" type="password" placeholder="••••••••" required
+            class="w-full rounded-lg border border-slate-200 bg-[#FAF9F6] px-3.5 py-2.5 text-sm text-slate-900 focus:border-[#004225] focus:bg-white focus:outline-none transition" />
+        </div>
+        <div id="login-error" class="hidden rounded-lg bg-red-50 border border-red-200 px-3 py-2 text-xs text-red-600">
+          Invalid credentials. Please check your username and password.
+        </div>
+        <button type="submit"
+          class="w-full rounded-lg bg-[#004225] py-2.5 text-sm font-semibold text-white hover:bg-[#00331c] shadow-sm transition">
+          Sign In to LEAP
+        </button>
+      </form>
+
+      <div class="mt-6 pt-4 border-t border-slate-100 flex items-center justify-between text-[11px] text-slate-400">
+        <span>Creator: <b class="text-slate-600">anurag</b> / <b class="text-slate-600">anurag2006</b></span>
+        <span>Admin: <b class="text-slate-600">admin</b> / <b class="text-slate-600">admin22</b></span>
+      </div>
+    </div>
+  </div>
+
+  <!-- ==================== GLOBAL TOP NAVBAR (SHARED ACROSS DASHBOARD, ADMIN & STUDIO) ==================== -->
+  <header class="h-14 border-b border-[#E4E4E0] bg-white px-5 flex items-center justify-between shrink-0 z-20">
+    <div class="flex items-center gap-4">
+      <button id="nav-brand-home" type="button" class="flex items-center gap-2 hover:opacity-85 transition">
+        <svg class="h-6 w-auto" viewBox="0 0 130 42" fill="none" xmlns="http://www.w3.org/2000/svg">
+          <path d="M6 8H13V31H28V37H6V8Z" fill="#004225"/>
+          <path d="M35 37C34 26 37 16 58 3C54 11 48 16 41 21C47 18 53 15 58 12C55 18 49 22 42 26C47 24 51 22 55 21C52 26 47 28 40 30L35 37Z" fill="#C59341"/>
+          <path d="M40 32H55L53 37H38L40 32Z" fill="#C59341"/>
+          <path d="M74 8H81L93 37H85.5L83 30.5H71.5L69 37H61.5L74 8ZM80.8 25L77.2 15.2L73.7 25H80.8Z" fill="#004225"/>
+          <path d="M99 8H112C118.5 8 122.5 11.8 122.5 17.5C122.5 23.2 118.5 27 112 27H106V37H99V8ZM111.2 21.3C114.2 21.3 115.8 19.8 115.8 17.5C115.8 15.2 114.2 13.7 111.2 13.7H106V21.3H111.2Z" fill="#004225"/>
+        </svg>
+      </button>
+
+      <div class="h-4 w-px bg-slate-200"></div>
+
+      <!-- Navigation Pills -->
+      <div class="flex items-center gap-1.5">
+        <button id="tab-btn-library" type="button"
+          class="rounded-lg bg-[#004225] text-white px-3 py-1.5 text-xs font-semibold transition">
+          Project Library
+        </button>
+        <button id="tab-btn-admin" type="button"
+          class="hidden rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-700 px-3 py-1.5 text-xs font-semibold transition">
+          Admin &amp; Users
+        </button>
+      </div>
+
+      <!-- Active Project Breadcrumb (Visible in 3D Studio View) -->
+      <div id="studio-breadcrumb" class="hidden items-center gap-2 text-xs pl-2">
+        <span class="text-slate-300">/</span>
+        <span id="active-project-title" class="font-semibold text-slate-800">Project Name</span>
+        <span id="active-project-meta" class="rounded-md bg-slate-100 px-2 py-0.5 font-mono-tech text-[11px] font-medium text-slate-600">
+          1:1 cm
+        </span>
+      </div>
+    </div>
+
+    <!-- Right Controls -->
+    <div class="flex items-center gap-2.5">
+      <!-- Studio-Only Export & Camera Controls -->
+      <div id="studio-top-actions" class="hidden items-center gap-2">
+        <div class="inline-flex rounded-lg border border-slate-200 bg-slate-50 p-0.5">
+          <button id="btn-orbit-view" type="button"
+            class="rounded-md bg-white px-2.5 py-1 text-xs font-medium text-slate-800 shadow-sm transition">
+            Axonometric Orbit
+          </button>
+          <button id="btn-eye-level" type="button"
+            class="rounded-md px-2.5 py-1 text-xs font-medium text-slate-500 hover:text-slate-800 transition">
+            1:1 Eye-Level (165 cm)
+          </button>
+        </div>
+
+        <button id="btn-export-obj" type="button"
+          class="inline-flex items-center gap-1.5 rounded-lg border border-slate-200 bg-white hover:bg-slate-50 px-3 py-1.5 text-xs font-semibold text-slate-700 shadow-sm transition">
+          Export 1:1 .OBJ
+        </button>
+        <button id="btn-export-gltf" type="button"
+          class="inline-flex items-center gap-1.5 rounded-lg bg-[#004225] hover:bg-[#00331c] px-3.5 py-1.5 text-xs font-semibold text-white shadow-sm transition">
+          Export UE5 .GLTF
+        </button>
+      </div>
+
+      <div class="h-4 w-px bg-slate-200"></div>
+
+      <!-- Logged-in User Badge & Logout -->
+      <div class="flex items-center gap-2">
+        <span id="current-user-pill" class="rounded-full bg-emerald-50 border border-emerald-200 px-2.5 py-1 text-xs font-semibold text-[#004225]">
+          anurag
+        </span>
+        <button id="btn-logout" type="button" title="Sign Out"
+          class="rounded-lg border border-slate-200 bg-white hover:bg-slate-50 px-2.5 py-1.5 text-xs font-medium text-slate-600 hover:text-slate-900 transition">
+          Sign Out
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <!-- ==================== VIEW 2: PROJECT LIBRARY DASHBOARD ==================== -->
+  <section id="view-library" class="flex-1 overflow-y-auto p-6 lg:p-10">
+    <div class="max-w-6xl mx-auto">
+      <div class="flex flex-wrap items-center justify-between gap-4 mb-8">
+        <div>
+          <h1 class="text-2xl font-bold text-slate-900">Your 1:1 Architectural Projects</h1>
+          <p class="text-xs text-slate-500 mt-1">
+            All generated 2D-to-3D structural shells • Non-connected Unreal Engine 5 meshes (1 UU = 1 cm)
+          </p>
+        </div>
+        <button id="btn-open-new-project" type="button"
+          class="inline-flex items-center gap-2 rounded-xl bg-[#004225] hover:bg-[#00331c] px-4 py-2.5 text-xs font-semibold text-white shadow-sm transition">
+          <svg class="w-4 h-4 text-[#C59341]" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg>
+          New Project from 2D Plan
+        </button>
+      </div>
+
+      <!-- Projects Grid -->
+      <div id="projects-grid" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5"></div>
+    </div>
+  </section>
+
+  <!-- ==================== VIEW 3: ADMIN USER MANAGEMENT & CLOUD DB PORTAL ==================== -->
+  <section id="view-admin" class="hidden flex-1 overflow-y-auto p-6 lg:p-10">
+    <div class="max-w-5xl mx-auto space-y-8">
+      <div class="flex items-center justify-between">
+        <div>
+          <span class="rounded-md bg-[#C59341]/15 px-2.5 py-1 text-[11px] font-bold uppercase tracking-wider text-[#9A6B1F]">
+            Admin Control Center
+          </span>
+          <h1 class="text-2xl font-bold text-slate-900 mt-2">User Access &amp; Cloud Database Configuration</h1>
+          <p class="text-xs text-slate-500 mt-0.5">Manage who can log into LEAP Studio and configure optional Supabase cloud sync or Gemini Vision OCR.</p>
+        </div>
+      </div>
+
+      <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
+        <!-- Add New User Card -->
+        <div class="rounded-2xl border border-[#E4E4E0] bg-white p-6 shadow-sm">
+          <h2 class="text-sm font-bold text-slate-800 mb-1">Add New User</h2>
+          <p class="text-xs text-slate-500 mb-4">Create credentials for team members or clients.</p>
+          <form id="admin-add-user-form" class="space-y-3.5">
+            <div>
+              <label class="block text-xs font-medium text-slate-600 mb-1">Username</label>
+              <input id="new-user-name" type="text" placeholder="e.g. pratik_nirman" required
+                class="w-full rounded-lg border border-slate-200 bg-[#FAF9F6] px-3 py-2 text-xs text-slate-900 focus:border-[#004225] focus:bg-white focus:outline-none" />
+            </div>
+            <div>
+              <label class="block text-xs font-medium text-slate-600 mb-1">Password</label>
+              <input id="new-user-pass" type="text" placeholder="e.g. welcome2026" required
+                class="w-full rounded-lg border border-slate-200 bg-[#FAF9F6] px-3 py-2 text-xs text-slate-900 focus:border-[#004225] focus:bg-white focus:outline-none" />
+            </div>
+            <div>
+              <label class="block text-xs font-medium text-slate-600 mb-1">Role</label>
+              <select id="new-user-role"
+                class="w-full rounded-lg border border-slate-200 bg-[#FAF9F6] px-3 py-2 text-xs text-slate-900 focus:border-[#004225] focus:bg-white focus:outline-none">
+                <option value="creator">Creator (Project Library &amp; 3D Studio)</option>
+                <option value="admin">Admin (Full User &amp; Project Control)</option>
+              </select>
+            </div>
+            <button type="submit"
+              class="w-full rounded-lg bg-[#004225] hover:bg-[#00331c] py-2 text-xs font-semibold text-white transition">
+              + Create User Account
+            </button>
+          </form>
+        </div>
+
+        <!-- Existing Users Table Card -->
+        <div class="lg:col-span-2 rounded-2xl border border-[#E4E4E0] bg-white p-6 shadow-sm flex flex-col">
+          <div class="flex items-center justify-between mb-4">
+            <h2 class="text-sm font-bold text-slate-800">Authorized LEAP Users</h2>
+            <span id="user-count-pill" class="rounded-full bg-slate-100 px-2.5 py-0.5 text-xs font-semibold text-slate-600">2 Users</span>
+          </div>
+          <div class="overflow-x-auto">
+            <table class="w-full text-left border-collapse text-xs">
+              <thead>
+                <tr class="border-b border-slate-200 text-slate-400 uppercase text-[10px] tracking-wider">
+                  <th class="pb-2.5 font-semibold">Username</th>
+                  <th class="pb-2.5 font-semibold">Password</th>
+                  <th class="pb-2.5 font-semibold">Role</th>
+                  <th class="pb-2.5 font-semibold text-right">Action</th>
+                </tr>
+              </thead>
+              <tbody id="admin-users-tbody" class="divide-y divide-slate-100"></tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+
+      <!-- Cloud Database (Supabase) & AI Vision Key Card -->
+      <div class="rounded-2xl border border-[#E4E4E0] bg-white p-6 shadow-sm">
+        <div class="flex flex-wrap items-center justify-between gap-2 mb-4">
+          <div>
+            <h2 class="text-sm font-bold text-slate-800">Free Cloud Database (Supabase) &amp; AI Vision OCR Connection</h2>
+            <p class="text-xs text-slate-500">By default, projects &amp; users persist automatically in browser storage. Paste your free Supabase URL &amp; Anon Key below to sync across all devices.</p>
+          </div>
+          <span id="db-status-badge" class="rounded-full bg-emerald-50 border border-emerald-200 px-3 py-1 text-[11px] font-semibold text-[#004225]">
+            Local Persistence Active
+          </span>
+        </div>
+
+        <form id="admin-config-form" class="grid grid-cols-1 md:grid-cols-3 gap-4">
+          <div>
+            <label class="block text-xs font-medium text-slate-600 mb-1">Supabase Project URL (Optional)</label>
+            <input id="cfg-supabase-url" type="text" placeholder="https://xyzcompany.supabase.co"
+              class="w-full rounded-lg border border-slate-200 bg-[#FAF9F6] px-3 py-2 text-xs font-mono-tech text-slate-800" />
+          </div>
+          <div>
+            <label class="block text-xs font-medium text-slate-600 mb-1">Supabase Anon Public Key (Optional)</label>
+            <input id="cfg-supabase-key" type="password" placeholder="eyJhbGciOiJIUzI1NiIsInR5c..."
+              class="w-full rounded-lg border border-slate-200 bg-[#FAF9F6] px-3 py-2 text-xs font-mono-tech text-slate-800" />
+          </div>
+          <div>
+            <label class="block text-xs font-medium text-slate-600 mb-1">Gemini Vision API Key (Optional for Auto-OCR)</label>
+            <input id="cfg-gemini-key" type="password" placeholder="AIzaSy..."
+              class="w-full rounded-lg border border-slate-200 bg-[#FAF9F6] px-3 py-2 text-xs font-mono-tech text-slate-800" />
+          </div>
+          <div class="md:col-span-3 flex justify-end">
+            <button type="submit" class="rounded-lg bg-[#004225] hover:bg-[#00331c] px-4 py-2 text-xs font-semibold text-white transition">
+              Save Cloud Configuration
+            </button>
+          </div>
+        </form>
+      </div>
+    </div>
+  </section>
+
+  <!-- ==================== MODAL: CREATE NEW PROJECT FROM 2D PLAN + CHAT ==================== -->
+  <div id="modal-new-project" class="hidden fixed inset-0 z-40 flex items-center justify-center bg-slate-900/40 backdrop-blur-sm p-4">
+    <div class="w-full max-w-2xl rounded-2xl border border-[#E4E4E0] bg-white p-6 shadow-2xl">
+      <div class="flex items-center justify-between pb-4 border-b border-slate-100">
+        <div>
+          <h2 class="text-base font-bold text-slate-900">Create New 1:1 Structural Project</h2>
+          <p class="text-xs text-slate-500">Upload a 2D Floor Plan (PDF, PNG, JPEG) and specify the floor or room dimensions in chat.</p>
+        </div>
+        <button id="btn-close-new-modal" type="button" class="rounded-lg p-1.5 text-slate-400 hover:bg-slate-100 hover:text-slate-700">
+          ✕
+        </button>
+      </div>
+
+      <form id="new-project-form" class="mt-5 space-y-4">
+        <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+          <div>
+            <label class="block text-xs font-semibold text-slate-700 mb-1">1. Project Title</label>
+            <input id="np-title" type="text" placeholder="e.g. Nirman Nirvana — 3BHK West Wing" required
+              class="w-full rounded-lg border border-slate-200 bg-[#FAF9F6] px-3.5 py-2 text-xs text-slate-900 focus:border-[#004225] focus:bg-white focus:outline-none" />
+          </div>
+          <div>
+            <label class="block text-xs font-semibold text-slate-700 mb-1">2. Ceiling Height (cm or ft)</label>
+            <input id="np-ceiling" type="number" step="0.1" value="304.8" required
+              class="w-full rounded-lg border border-slate-200 bg-[#FAF9F6] px-3.5 py-2 text-xs font-mono-tech text-slate-900 focus:border-[#004225] focus:bg-white focus:outline-none" />
+          </div>
+        </div>
+
+        <!-- Upload PDF / PNG / JPEG Dropzone -->
+        <div>
+          <label class="block text-xs font-semibold text-slate-700 mb-1">3. Upload 2D Floor Plan (`PDF`, `PNG`, `JPG`, `JPEG`)</label>
+          <div class="rounded-xl border-2 border-dashed border-slate-200 bg-[#FAF9F6] p-4 flex items-center justify-between gap-4">
+            <div class="flex items-center gap-3">
+              <canvas id="np-preview-canvas" width="120" height="85" class="w-28 h-20 rounded-lg border border-slate-200 bg-white object-contain"></canvas>
+              <div class="text-xs">
+                <p id="np-file-status" class="font-semibold text-slate-700">No file selected yet (or use preset / chat dimensions)</p>
+                <p class="text-[11px] text-slate-400 mt-0.5">Supports multi-page architectural PDFs, scanned blueprints, and CAD PNG/JPEGs.</p>
+              </div>
+            </div>
+            <label class="shrink-0 cursor-pointer rounded-lg border border-slate-300 bg-white hover:bg-slate-50 px-3.5 py-2 text-xs font-semibold text-slate-700 shadow-sm transition">
+              Choose File
+              <input id="np-file-input" type="file" accept=".pdf,image/png,image/jpeg,image/jpg" class="hidden" />
+            </label>
+          </div>
+        </div>
+
+        <!-- Chat Prompt Box for 2D Plan Instructions -->
+        <div>
+          <div class="flex items-center justify-between mb-1">
+            <label class="block text-xs font-semibold text-slate-700">4. Chat Instructions for 3D Structural Generation</label>
+            <button id="np-fill-sample-prompt" type="button" class="text-[11px] font-medium text-[#004225] underline">
+              Insert Sample Room Schedule Prompt
+            </button>
+          </div>
+          <textarea id="np-chat-prompt" rows="3"
+            placeholder="Tell LEAP what to generate from your 2D plan! Example: Generate 1:1 non-connected structural walls, doors & windows with Living 18x14, Master Bedroom 14x12, Bedroom 2 11x10, Kitchen 10x8, Toilet 7x4.5, Balcony 14x4"
+            class="w-full rounded-lg border border-slate-200 bg-[#FAF9F6] p-3 text-xs text-slate-900 focus:border-[#004225] focus:bg-white focus:outline-none"></textarea>
+          <p class="text-[11px] text-slate-400 mt-1">
+            Tip: You can list exact room sizes in feet (e.g. <span class="font-mono-tech text-slate-600">Living 18x15, Kitchen 10x8, Bedroom 12x11, Toilet 7x4</span>), let the CV scanner auto-segment your uploaded image, or refine rooms inside the Studio Chat after creation.
+          </p>
+        </div>
+
+        <div class="pt-3 border-t border-slate-100 flex items-center justify-end gap-2.5">
+          <button id="btn-cancel-new-modal" type="button"
+            class="rounded-lg border border-slate-200 bg-white px-4 py-2 text-xs font-semibold text-slate-600 hover:bg-slate-50">
+            Cancel
+          </button>
+          <button type="submit"
+            class="rounded-lg bg-[#004225] hover:bg-[#00331c] px-5 py-2 text-xs font-semibold text-white shadow-sm transition">
+            Generate 1:1 Non-Connected 3D Model →
+          </button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- ==================== MODAL: RENAME PROJECT ==================== -->
+  <div id="modal-rename" class="hidden fixed inset-0 z-40 flex items-center justify-center bg-slate-900/40 backdrop-blur-sm p-4">
+    <div class="w-full max-w-md rounded-2xl border border-[#E4E4E0] bg-white p-6 shadow-xl">
+      <h3 class="text-sm font-bold text-slate-900 mb-3">Rename Project</h3>
+      <input id="rename-input" type="text"
+        class="w-full rounded-lg border border-slate-200 bg-[#FAF9F6] px-3.5 py-2 text-xs text-slate-900 focus:border-[#004225] focus:bg-white focus:outline-none mb-4" />
+      <div class="flex justify-end gap-2">
+        <button id="btn-cancel-rename" type="button" class="rounded-lg border border-slate-200 px-3.5 py-1.5 text-xs font-semibold text-slate-600">Cancel</button>
+        <button id="btn-save-rename" type="button" class="rounded-lg bg-[#004225] px-4 py-1.5 text-xs font-semibold text-white">Save Name</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ==================== VIEW 4: 3D STUDIO WORKSPACE ==================== -->
+  <div id="view-studio" class="hidden flex-1 flex overflow-hidden">
+
+    <!-- LEFT PANEL: Uploaded 2D Blueprint + Structural Wall Graph + Chat -->
+    <aside class="w-80 lg:w-[350px] border-r border-[#E4E4E0] bg-white flex flex-col shrink-0">
+      <div class="p-4 border-b border-[#E4E4E0]">
+        <div class="flex items-center justify-between mb-2">
+          <span class="text-xs font-semibold text-slate-800">2D Plan &amp; Wall Graph</span>
+          <div class="inline-flex rounded-md border border-slate-200 bg-slate-50 p-0.5 text-[10px]">
+            <button id="btn-show-cad-graph" type="button" class="rounded bg-white px-2 py-0.5 font-semibold text-slate-800 shadow-sm">CAD Graph</button>
+            <button id="btn-show-raw-plan" type="button" class="rounded px-2 py-0.5 font-medium text-slate-500">Uploaded 2D</button>
+          </div>
+        </div>
+
+        <div class="rounded-xl border border-slate-200/80 bg-[#FAF9F5] p-2.5">
+          <canvas id="cad-2d-canvas" width="310" height="220" class="w-full h-44 rounded-lg bg-white border border-slate-100"></canvas>
+          <img id="uploaded-plan-img" alt="Uploaded 2D Plan" class="hidden w-full h-44 rounded-lg bg-white border border-slate-100 object-contain" />
+          <div class="mt-2 flex items-center justify-between text-[10px] font-medium text-slate-500">
+            <span class="flex items-center gap-1"><span class="inline-block w-2 h-2 rounded-sm bg-slate-800"></span> Walls (9"/4.5")</span>
+            <span class="flex items-center gap-1"><span class="inline-block w-2 h-2 rounded-sm bg-[#C59341]"></span> Doors</span>
+            <span class="flex items-center gap-1"><span class="inline-block w-2 h-2 rounded-sm bg-sky-500"></span> Windows</span>
+          </div>
+        </div>
+      </div>
+
+      <!-- Studio Chat Box -->
+      <div class="flex-1 flex flex-col overflow-hidden">
+        <div class="px-4 py-2.5 border-b border-slate-100 flex items-center justify-between">
+          <span class="text-xs font-semibold text-slate-800">Live 2D-to-3D Studio Chat</span>
+          <span class="rounded-full bg-emerald-50 px-2 py-0.5 text-[10px] font-medium text-[#004225]">0.0mm Flush</span>
+        </div>
+
+        <div class="px-4 py-2 border-b border-slate-100 flex flex-wrap gap-1.5 bg-[#FAF9F6]">
+          <button type="button" data-prompt="Open all doors 85 degrees"
+            class="prompt-chip rounded-md border border-slate-200 bg-white hover:border-[#004225] px-2 py-1 text-[10.5px] font-medium text-slate-700 transition">
+            Open Doors 85°
+          </button>
+          <button type="button" data-prompt="Close all doors 0 degrees"
+            class="prompt-chip rounded-md border border-slate-200 bg-white hover:border-[#004225] px-2 py-1 text-[10.5px] font-medium text-slate-700 transition">
+            Close Doors
+          </button>
+          <button type="button" data-prompt="Explode meshes by 45cm"
+            class="prompt-chip rounded-md border border-slate-200 bg-white hover:border-[#004225] px-2 py-1 text-[10.5px] font-medium text-slate-700 transition">
+            Explode 45 cm
+          </button>
+          <button type="button" data-prompt="Reset explode to 0cm"
+            class="prompt-chip rounded-md border border-slate-200 bg-white hover:border-[#004225] px-2 py-1 text-[10.5px] font-medium text-slate-700 transition">
+            Reset Flush
+          </button>
+        </div>
+
+        <div id="chat-messages" class="flex-1 overflow-y-auto p-4 space-y-2.5 text-xs"></div>
+
+        <form id="chat-form" class="p-3 border-t border-[#E4E4E0] bg-white flex gap-2">
+          <input id="chat-input" type="text"
+            placeholder="e.g. Living 20x15, Bed 14x12, Kitchen 10x8 or height 320cm..."
+            class="flex-1 rounded-lg border border-slate-200 bg-[#FAF9F6] px-3 py-2 text-xs text-slate-900 placeholder-slate-400 focus:border-[#004225] focus:bg-white focus:outline-none transition" />
+          <button type="submit"
+            class="rounded-lg bg-[#004225] px-3.5 py-2 text-xs font-semibold text-white hover:bg-[#00331c] transition">
+            Apply
+          </button>
+        </form>
+      </div>
+    </aside>
+
+    <!-- CENTER PANEL: Daylight 3D Architectural Viewport -->
+    <main class="flex-1 flex flex-col relative bg-[#EFECE6]">
+      <div class="absolute top-4 left-4 right-4 z-10 flex flex-wrap items-center justify-between gap-3 pointer-events-none">
+        <div class="pointer-events-auto rounded-xl bg-white/95 backdrop-blur-md border border-[#E4E4E0] px-4 py-2.5 flex items-center gap-5 shadow-[0_8px_24px_rgba(15,23,42,0.06)]">
+          <div class="w-32">
+            <div class="flex items-center justify-between text-[11px] font-medium text-slate-600 mb-1">
+              <span>Door Swing</span>
+              <span id="door-val-label" class="font-mono-tech font-semibold text-[#004225]">35°</span>
+            </div>
+            <input id="door-slider" type="range" min="0" max="90" value="35" class="w-full" />
+          </div>
+
+          <div class="h-6 w-px bg-slate-200"></div>
+
+          <div class="w-36">
+            <div class="flex items-center justify-between text-[11px] font-medium text-slate-600 mb-1">
+              <span>Mesh Separation</span>
+              <span id="explode-val-label" class="font-mono-tech font-semibold text-[#004225]">0 cm</span>
+            </div>
+            <input id="explode-slider" type="range" min="0" max="100" value="0" class="w-full" />
+          </div>
+
+          <div class="h-6 w-px bg-slate-200"></div>
+
+          <div class="w-32">
+            <div class="flex items-center justify-between text-[11px] font-medium text-slate-600 mb-1">
+              <span>Daylight Hour</span>
+              <span id="sun-val-label" class="font-mono-tech font-semibold text-[#004225]">15:30</span>
+            </div>
+            <input id="sun-slider" type="range" min="6.5" max="19.5" step="0.5" value="15.5" class="w-full" />
+          </div>
+        </div>
+
+        <div class="pointer-events-auto rounded-xl bg-white/95 backdrop-blur-md border border-[#E4E4E0] px-3.5 py-2 flex items-center gap-3 text-xs shadow-[0_8px_24px_rgba(15,23,42,0.06)]">
+          <label class="flex items-center gap-2 cursor-pointer text-xs font-medium text-slate-700">
+            <input id="toggle-human-ref" type="checkbox" checked class="accent-[#004225] rounded" />
+            <span>1:1 Scale Figure (175 cm)</span>
+          </label>
+          <div class="h-4 w-px bg-slate-200"></div>
+          <div class="flex items-center gap-1.5">
+            <span class="text-slate-500">Actors</span>
+            <span id="mesh-count-badge" class="rounded-md bg-[#004225] px-2 py-0.5 font-mono-tech text-[11px] font-semibold text-white">0</span>
+          </div>
+        </div>
+      </div>
+
+      <div id="three-viewport" class="flex-1 w-full h-full cursor-grab active:cursor-grabbing"></div>
+
+      <div class="h-13 border-t border-[#E4E4E0] bg-white px-5 py-2.5 flex items-center justify-between text-xs">
+        <div class="flex items-center gap-3">
+          <span class="rounded-md bg-slate-100 px-2 py-1 text-[10px] font-semibold uppercase tracking-wider text-slate-600">
+            Inspector
+          </span>
+          <span id="selected-mesh-info" class="font-mono-tech text-xs text-slate-700">
+            Select any wall pier, lintel, sill, floor slab, or door in the 3D viewport to inspect 1:1 dimensions
+          </span>
+        </div>
+
+        <div class="flex items-center gap-2">
+          <span class="text-xs font-medium text-slate-500 mr-1">Surface Finish</span>
+          <button type="button" data-color="#FFFFFF" class="mat-swatch h-5 w-5 rounded-full border border-slate-300 bg-[#FFFFFF] shadow-sm"></button>
+          <button type="button" data-color="#EAE6DF" class="mat-swatch h-5 w-5 rounded-full border border-slate-300 bg-[#EAE6DF] shadow-sm"></button>
+          <button type="button" data-color="#D6C7B2" class="mat-swatch h-5 w-5 rounded-full border border-slate-300 bg-[#D6C7B2] shadow-sm"></button>
+          <button type="button" data-color="#8C583A" class="mat-swatch h-5 w-5 rounded-full border border-slate-300 bg-[#8C583A] shadow-sm"></button>
+          <button type="button" data-color="#004225" class="mat-swatch h-5 w-5 rounded-full border border-slate-300 bg-[#004225] shadow-sm"></button>
+          <div class="h-4 w-px bg-slate-200 mx-1"></div>
+          <button id="btn-toggle-selected-vis" type="button"
+            class="rounded-md border border-slate-200 bg-slate-50 hover:bg-slate-100 px-2.5 py-1 text-xs font-medium text-slate-700 transition">
+            Toggle Visibility
+          </button>
+        </div>
+      </div>
+    </main>
+
+    <!-- RIGHT PANEL: Scene Hierarchy & Backend Telemetry -->
+    <aside class="w-76 lg:w-80 border-l border-[#E4E4E0] bg-white flex flex-col shrink-0">
+      <div class="flex-1 flex flex-col overflow-hidden">
+        <div class="px-4 py-3 border-b border-[#E4E4E0] flex items-center justify-between">
+          <span class="text-xs font-semibold text-slate-800">UE5 Scene Hierarchy</span>
+          <span class="font-mono-tech text-[10px] text-slate-400">Non-Connected Nodes</span>
+        </div>
+        <div id="outliner-list" class="flex-1 overflow-y-auto p-2 space-y-0.5 text-xs"></div>
+      </div>
+
+      <div class="h-44 border-t border-[#E4E4E0] bg-[#FAF9F6] flex flex-col">
+        <div class="px-4 py-2 border-b border-slate-200/80 flex items-center justify-between">
+          <span class="text-[11px] font-semibold uppercase tracking-wider text-slate-500">Geometry Engine Activity</span>
+          <span class="h-2 w-2 rounded-full bg-[#004225]"></span>
+        </div>
+        <div id="backend-console" class="flex-1 overflow-y-auto p-3 font-mono-tech text-[10.5px] space-y-1.5 text-slate-600"></div>
+      </div>
+    </aside>
+
+  </div>
+
+  <!-- ==================== 5. COMPLETE APPLICATION & GEOMETRY ENGINE ==================== -->
+  <script>
+    if (window.pdfjsLib) {
+      window.pdfjsLib.GlobalWorkerOptions.workerSrc = 'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js';
+    }
+
+    const EXT_T = 22.86; // 9-inch Exterior Wall (22.86 cm)
+    const INT_T = 11.43; // 4.5-inch Interior Partition Wall (11.43 cm)
+    const SLAB_H = 15.0; // 6-inch Floor Slab (15.0 cm)
+
+    // --- A. DEFAULT SEEDED PROJECTS (ANANTHARAMAN SURAPET GROUND & FIRST FLOOR) ---
+    function getDefaultProjects() {
+      const X0 = -396.2, X1 = -243.8, X2 = -114.3, X3 = 15.2, X4 = 243.8, X5 = 365.8;
+      const Z0 = -518.2, Z1 = -342.9, Z2 = -274.3, Z3 = 91.4, Z4 = 335.3, Z5 = 464.8;
+
+      return [
+        {
+          id: "proj_anantharaman_gf",
+          title: "Anantharaman Surapet — Ground Floor Shell",
+          owner: "anurag",
+          sqft: 818,
+          ceilingCm: 304.8,
+          updatedAt: "2026-12-02 10:45",
+          planImageDataUrl: null,
+          slabs: [
+            { id: "Floor_PoojaRoom_4ft11x5ft7", label: "Pooja (4'11\"×5'7.5\")", x1: X0, z1: Z0, x2: X1, z2: Z1, color: "#EAE6DF" },
+            { id: "Floor_DiningAlcove", label: "Dining Zone", x1: X1, z1: Z0, x2: X3, z2: Z2, color: "#E5E0D8" },
+            { id: "Floor_Kitchen_10ftx8ft", label: "Kitchen (10'0\"×8'0\")", x1: X3, z1: Z0, x2: X4, z2: Z2, color: "#E2DDD5" },
+            { id: "Floor_Utility_4ftx8ft", label: "Utility (4'0\"×8'0\")", x1: X4, z1: Z0, x2: X5, z2: Z2, color: "#D6D1C7" },
+            { id: "Floor_LivingCumDining_17ftx20ft1", label: "Living (17'0\"×20'1\")", x1: X0, z1: Z1, x2: X3, z2: Z4, color: "#EFECE6" },
+            { id: "Floor_StaircaseHall_GF", label: "Staircase Bay", x1: X3, z1: Z2, x2: X5, z2: Z3, color: "#E5E0D8" },
+            { id: "Floor_Bedroom_11ftx8ft", label: "Bedroom (11'0\"×8'0\")", x1: X3, z1: Z3, x2: X5, z2: Z4, color: "#E6D7C3" },
+            { id: "Floor_Toilet_7ftx4ft3", label: "Toilet (7'0\"×4'3\")", x1: X3, z1: Z4, x2: X4, z2: Z5, color: "#D8D4CC" },
+            { id: "Floor_SitOut_4ftx4ft", label: "Sit-Out (4'0\"×4'0\")", x1: X2, z1: Z4, x2: X3, z2: Z5, color: "#D6C7B2" },
+            { id: "Floor_CarParking_9ft3x16ft", label: "Parking (9'3\"×16'0\")", x1: X0, z1: Z4, x2: X2, z2: Z5 + 80, color: "#CBD5E1" }
+          ],
+          walls: [
+            { id: "Wall_Ext_North_Rear", axis: "X", z: Z0, x1: X0 - EXT_T/2, x2: X5 + EXT_T/2, t: EXT_T, openings: [
+              { id: "Window_W2_DiningNorth", type: "Window", code: "W2 (3'0\"×4'6\")", ratio: 0.30, w: 91.4, bottom: 76.2, h: 137.2 },
+              { id: "Window_KW_KitchenNorth", type: "Window", code: "KW (4'0\"×3'0\")", ratio: 0.68, w: 121.9, bottom: 106.7, h: 91.4 }
+            ]},
+            { id: "Wall_Int_Pooja_South", axis: "X", z: Z1, x1: X0 + EXT_T/2, x2: X1 + INT_T/2, t: INT_T, openings: [
+              { id: "Door_D2_Pooja", type: "Door", code: "D2 (2'6\"×7'0\")", ratio: 0.55, w: 76.2, bottom: 0, h: 213.4 }
+            ]},
+            { id: "Wall_Int_Kitchen_South", axis: "X", z: Z2, x1: X3 - INT_T/2, x2: X5 - EXT_T/2, t: INT_T, openings: [
+              { id: "Door_D1_KitchenEntry", type: "Door", code: "D1 (3'0\"×7'0\")", ratio: 0.28, w: 91.4, bottom: 0, h: 213.4 }
+            ]},
+            { id: "Wall_Int_Bedroom_North", axis: "X", z: Z3, x1: X3 + INT_T/2, x2: X5 - EXT_T/2, t: INT_T, openings: [
+              { id: "Door_D1_BedroomEntry", type: "Door", code: "D1 (3'0\"×7'0\")", ratio: 0.25, w: 91.4, bottom: 0, h: 213.4 }
+            ]},
+            { id: "Wall_Ext_Living_South", axis: "X", z: Z4, x1: X0 - EXT_T/2, x2: X3 + INT_T/2, t: EXT_T, openings: [
+              { id: "Window_W_LivingFront", type: "Window", code: "W (4'0\"×4'6\")", ratio: 0.30, w: 121.9, bottom: 76.2, h: 137.2 },
+              { id: "Door_MD_MainEntry", type: "Door", code: "MD (3'6\"×7'0\")", ratio: 0.80, w: 106.7, bottom: 0, h: 213.4 }
+            ]},
+            { id: "Wall_Int_Bedroom_South", axis: "X", z: Z4, x1: X3 + INT_T/2, x2: X5 + EXT_T/2, t: EXT_T, openings: [
+              { id: "Door_D2_ToiletEntry", type: "Door", code: "D2 (2'6\"×7'0\")", ratio: 0.32, w: 76.2, bottom: 0, h: 213.4 }
+            ]},
+            { id: "Wall_Ext_Toilet_South", axis: "X", z: Z5, x1: X3 - EXT_T/2, x2: X4 + EXT_T/2, t: EXT_T, openings: [
+              { id: "Window_V_ToiletVent", type: "Window", code: "V (2'0\"×2'0\")", ratio: 0.50, w: 61.0, bottom: 152.4, h: 61.0 }
+            ]},
+            { id: "Wall_Ext_West_Left", axis: "Z", x: X0, z1: Z0 + EXT_T/2, z2: Z4 - EXT_T/2, t: EXT_T, openings: [
+              { id: "Window_W1_LivingWest", type: "Window", code: "W1 (5'0\"×4'6\")", ratio: 0.62, w: 152.4, bottom: 76.2, h: 137.2 }
+            ]},
+            { id: "Wall_Int_Pooja_East", axis: "Z", x: X1, z1: Z0 + EXT_T/2, z2: Z1 - INT_T/2, t: INT_T, openings: [] },
+            { id: "Wall_Int_Kitchen_West", axis: "Z", x: X3, z1: Z0 + EXT_T/2, z2: Z2 - INT_T/2, t: INT_T, openings: [] },
+            { id: "Wall_Int_Utility_West", axis: "Z", x: X4, z1: Z0 + EXT_T/2, z2: Z2 - INT_T/2, t: INT_T, openings: [
+              { id: "Door_D3_Utility", type: "Door", code: "D3 (2'6\"×7'0\")", ratio: 0.55, w: 76.2, bottom: 0, h: 213.4 }
+            ]},
+            { id: "Wall_Int_Bedroom_West", axis: "Z", x: X3, z1: Z3 - INT_T/2, z2: Z4 - EXT_T/2, t: INT_T, openings: [] },
+            { id: "Wall_Ext_Toilet_West", axis: "Z", x: X3, z1: Z4 + EXT_T/2, z2: Z5 - EXT_T/2, t: EXT_T, openings: [] },
+            { id: "Wall_Ext_Toilet_East", axis: "Z", x: X4, z1: Z4 + EXT_T/2, z2: Z5 - EXT_T/2, t: EXT_T, openings: [] },
+            { id: "Wall_Ext_East_Right", axis: "Z", x: X5, z1: Z0 + EXT_T/2, z2: Z4 - EXT_T/2, t: EXT_T, openings: [
+              { id: "Window_V1_UtilityEast", type: "Window", code: "V1 (2'0\"×2'0\")", ratio: 0.14, w: 61.0, bottom: 137.2, h: 61.0 },
+              { id: "Window_W_StairEast", type: "Window", code: "W (4'0\"×4'6\")", ratio: 0.48, w: 121.9, bottom: 90.0, h: 137.2 },
+              { id: "Window_W1_BedroomEast", type: "Window", code: "W1 (5'0\"×4'6\")", ratio: 0.84, w: 152.4, bottom: 76.2, h: 137.2 }
+            ]}
+          ]
+        }
+      ];
+    }
+
+    // --- B. PROCEDURAL 1:1 FLUSH-CORNER FLOORPLAN SOLVER (GENERATES NEW MODELS FROM ANY ROOM SCHEDULE OR UPLOADED PLAN) ---
+    function generateFlushPlanFromPrompt(title, ceilingCm, promptText, planImageDataUrl) {
+      // Parses room dimensions like "Living 18x14, MasterBed 14x12, Bed2 11x10, Kitchen 10x8, Toilet 7x5"
+      // or builds a clean multi-room layout automatically!
+      const regex = /([A-Za-z0-9_ -]+?)\s+(\d+(?:\.\d+)?)\s*[xX×by*]\s*(\d+(?:\.\d+)?)/g;
+      const parsedRooms = [];
+      let m;
+      while ((m = regex.exec(promptText)) !== null) {
+        const rawName = m[1].replace(/^(and|with|generate|rooms|room|plan|floor|,|\s)+/i, '').trim() || `Room_${parsedRooms.length + 1}`;
+        let wVal = parseFloat(m[2]);
+        let dVal = parseFloat(m[3]);
+        // If input is in feet (< 65), convert feet -> cm (1 ft = 30.48 cm)
+        const wCm = wVal <= 65 ? wVal * 30.48 : wVal;
+        const dCm = dVal <= 65 ? dVal * 30.48 : dVal;
+        parsedRooms.push({ name: rawName, wCm, dCm, wFt: wVal <= 65 ? wVal : (wVal / 30.48).toFixed(1), dFt: dVal <= 65 ? dVal : (dVal / 30.48).toFixed(1) });
+      }
+
+      if (parsedRooms.length === 0) {
+        // Default 3BHK layout if user only uploaded an image without typing numbers
+        parsedRooms.push(
+          { name: "Living_Dining", wCm: 18 * 30.48, dCm: 14 * 30.48, wFt: 18, dFt: 14 },
+          { name: "Master_Bedroom", wCm: 14 * 30.48, dCm: 12 * 30.48, wFt: 14, dFt: 12 },
+          { name: "Kitchen", wCm: 10 * 30.48, dCm: 10 * 30.48, wFt: 10, dFt: 10 },
+          { name: "Bedroom_2", wCm: 12 * 30.48, dCm: 10 * 30.48, wFt: 12, dFt: 10 },
+          { name: "Toilet_Bath", wCm: 7 * 30.48, dCm: 5 * 30.48, wFt: 7, dFt: 5 },
+          { name: "Balcony", wCm: 12 * 30.48, dCm: 4.5 * 30.48, wFt: 12, dFt: 4.5 }
+        );
+      }
+
+      // Pack rooms into a 2-column architectural grid with shared interior partition centerlines & 0.0mm flush corners
+      const slabs = [];
+      const walls = [];
+      const colors = ["#EFECE6", "#E6D7C3", "#E2DDD5", "#EAE6DF", "#D8D4CC", "#D6C7B2"];
+
+      let leftZ = 0, rightZ = 0;
+      const colSplitX = 0;
+      let minX = 0, maxX = 0, minZ = 0, maxZ = 0;
+      let totalSqFt = 0;
+
+      parsedRooms.forEach((r, idx) => {
+        const isLeft = idx % 2 === 0;
+        const x1 = isLeft ? -r.wCm : 0;
+        const x2 = isLeft ? 0 : r.wCm;
+        const z1 = isLeft ? leftZ : rightZ;
+        const z2 = z1 + r.dCm;
+        if (isLeft) leftZ = z2; else rightZ = z2;
+
+        minX = Math.min(minX, x1); maxX = Math.max(maxX, x2);
+        minZ = Math.min(minZ, z1); maxZ = Math.max(maxZ, z2);
+        totalSqFt += Math.round((r.wCm / 30.48) * (r.dCm / 30.48));
+
+        const cleanId = r.name.replace(/[^A-Za-z0-9]/g, '_');
+        slabs.push({
+          id: `Floor_${cleanId}_${idx + 1}`,
+          label: `${r.name} (${r.wFt}'×${r.dFt}')`,
+          x1, z1, x2, z2,
+          color: colors[idx % colors.length],
+          isLeft
+        });
+      });
+
+      // Re-center whole building around (0, 0)
+      const offsetX = (minX + maxX) / 2;
+      const offsetZ = (minZ + maxZ) / 2;
+      slabs.forEach((s) => {
+        s.x1 -= offsetX; s.x2 -= offsetX;
+        s.z1 -= offsetZ; s.z2 -= offsetZ;
+      });
+
+      // Build flush-corner walls for each room without duplicating shared center spine wall
+      const spineX = -offsetX;
+      const spineMinZ = Math.min(...slabs.map(s => s.z1));
+      const spineMaxZ = Math.max(...slabs.map(s => s.z2));
+
+      // Central shared North-South spine partition wall with doors into right-hand rooms
+      const spineOpenings = slabs.filter(s => !s.isLeft).map((s, i) => ({
+        id: `Door_D1_Spine_${i + 1}`,
+        type: "Door",
+        code: "D1 (3'0\"×7'0\")",
+        ratio: Math.min(0.88, Math.max(0.12, ((s.z1 + s.z2) / 2 - spineMinZ) / (spineMaxZ - spineMinZ))),
+        w: 91.4, bottom: 0, h: 213.4
+      }));
+
+      walls.push({
+        id: "Wall_Int_Central_Spine",
+        axis: "Z",
+        x: spineX,
+        z1: spineMinZ + EXT_T / 2,
+        z2: spineMaxZ - EXT_T / 2,
+        t: INT_T,
+        openings: spineOpenings
+      });
+
+      slabs.forEach((s, idx) => {
+        const rName = s.id.replace('Floor_', '');
+        // North wall (only if first room in its column)
+        if (idx === 0 || idx === 1) {
+          walls.push({
+            id: `Wall_Ext_North_${rName}`,
+            axis: "X", z: s.z1,
+            x1: s.x1 - EXT_T / 2, x2: s.x2 + EXT_T / 2, t: EXT_T,
+            openings: [{ id: `Win_North_${rName}`, type: "Window", code: "W1 (5'0\"×4'6\")", ratio: 0.5, w: Math.min(152.4, (s.x2 - s.x1) * 0.45), bottom: 76.2, h: 137.2 }]
+          });
+        }
+
+        // South wall of each room
+        const isLastInCol = idx + 2 >= slabs.length;
+        walls.push({
+          id: `Wall_${isLastInCol ? 'Ext' : 'Int'}_South_${rName}`,
+          axis: "X", z: s.z2,
+          x1: s.x1 - (isLastInCol ? EXT_T / 2 : 0),
+          x2: s.x2 + (isLastInCol ? EXT_T / 2 : 0),
+          t: isLastInCol ? EXT_T : INT_T,
+          openings: [
+            isLastInCol && s.isLeft
+              ? { id: `Door_MD_Entry_${rName}`, type: "Door", code: "MD (3'6\"×7'0\")", ratio: 0.55, w: 106.7, bottom: 0, h: 213.4 }
+              : { id: `Door_Int_${rName}`, type: "Door", code: "D1 (3'0\"×7'0\")", ratio: 0.5, w: 91.4, bottom: 0, h: 213.4 }
+          ]
+        });
+
+        // Outer West or East exterior wall
+        const outerX = s.isLeft ? s.x1 : s.x2;
+        walls.push({
+          id: `Wall_Ext_${s.isLeft ? 'West' : 'East'}_${rName}`,
+          axis: "Z", x: outerX,
+          z1: s.z1 + EXT_T / 2,
+          z2: s.z2 - (isLastInCol ? EXT_T / 2 : INT_T / 2),
+          t: EXT_T,
+          openings: [{ id: `Win_Side_${rName}`, type: "Window", code: "W (4'0\"×4'6\")", ratio: 0.5, w: Math.min(121.9, (s.z2 - s.z1) * 0.45), bottom: 76.2, h: 137.2 }]
+        });
+      });
+
+      return {
+        id: "proj_" + Date.now(),
+        title: title || "Custom 1:1 Structural Project",
+        owner: currentUser ? currentUser.username : "anurag",
+        sqft: totalSqFt,
+        ceilingCm: Number(ceilingCm) || 304.8,
+        updatedAt: new Date().toISOString().slice(0, 16).replace('T', ' '),
+        planImageDataUrl: planImageDataUrl || null,
+        slabs,
+        walls
+      };
+    }
+
+    // --- C. DATABASE & STORAGE ENGINE (LOCALSTORAGE + OPTIONAL SUPABASE REST SYNC) ---
+    const DB_KEYS = {
+      USERS: "leap_db_users_v2",
+      PROJECTS: "leap_db_projects_v2",
+      CONFIG: "leap_db_config_v2"
+    };
+
+    function loadUsers() {
+      try {
+        const raw = localStorage.getItem(DB_KEYS.USERS);
+        if (raw) return JSON.parse(raw);
+      } catch (e) {}
+      const defaults = [
+        { username: "anurag", password: "anurag2006", role: "admin" },
+        { username: "admin", password: "admin22", role: "admin" }
+      ];
+      saveUsers(defaults);
+      return defaults;
+    }
+
+    function saveUsers(users) {
+      try { localStorage.setItem(DB_KEYS.USERS, JSON.stringify(users)); } catch (e) {}
+    }
+
+    function loadProjects() {
+      try {
+        const raw = localStorage.getItem(DB_KEYS.PROJECTS);
+        if (raw) {
+          const parsed = JSON.parse(raw);
+          if (Array.isArray(parsed) && parsed.length > 0) return parsed;
+        }
+      } catch (e) {}
+      const defaults = getDefaultProjects();
+      saveProjects(defaults);
+      return defaults;
+    }
+
+    function saveProjects(projects) {
+      try { localStorage.setItem(DB_KEYS.PROJECTS, JSON.stringify(projects)); } catch (e) {}
+      syncToSupabaseIfConfigured(projects);
+    }
+
+    function loadConfig() {
+      try {
+        const raw = localStorage.getItem(DB_KEYS.CONFIG);
+        if (raw) return JSON.parse(raw);
+      } catch (e) {}
+      return { supabaseUrl: "", supabaseKey: "", geminiKey: "" };
+    }
+
+    function saveConfig(cfg) {
+      try { localStorage.setItem(DB_KEYS.CONFIG, JSON.stringify(cfg)); } catch (e) {}
+    }
+
+    async function syncToSupabaseIfConfigured(projects) {
+      const cfg = loadConfig();
+      if (!cfg.supabaseUrl || !cfg.supabaseKey) return;
+      try {
+        await fetch(`${cfg.supabaseUrl.replace(/\/$/, '')}/rest/v1/leap_projects`, {
+          method: "POST",
+          headers: {
+            "Content-Type": "application/json",
+            "apikey": cfg.supabaseKey,
+            "Authorization": `Bearer ${cfg.supabaseKey}`,
+            "Prefer": "resolution=merge-duplicates"
+          },
+          body: JSON.stringify(projects.map(p => ({ id: p.id, title: p.title, owner: p.owner, payload: p })))
+        });
+      } catch (e) {}
+    }
+
+    // --- D. AUTHENTICATION & VIEW ROUTER ---
+    let usersList = loadUsers();
+    let projectsList = loadProjects();
+    let currentUser = null;
+    let activeProject = projectsList[0];
+    let renameTargetId = null;
+    let uploadedPlanDataUrl = null;
+
+    const viewLogin = document.getElementById('view-login');
+    const viewLibrary = document.getElementById('view-library');
+    const viewAdmin = document.getElementById('view-admin');
+    const viewStudio = document.getElementById('view-studio');
+    const tabBtnLibrary = document.getElementById('tab-btn-library');
+    const tabBtnAdmin = document.getElementById('tab-btn-admin');
+    const studioBreadcrumb = document.getElementById('studio-breadcrumb');
+    const studioTopActions = document.getElementById('studio-top-actions');
+
+    function switchView(viewName) {
+      viewLibrary.classList.add('hidden');
+      viewAdmin.classList.add('hidden');
+      viewStudio.classList.add('hidden');
+      studioBreadcrumb.classList.add('hidden');
+      studioBreadcrumb.classList.remove('flex');
+      studioTopActions.classList.add('hidden');
+      studioTopActions.classList.remove('flex');
+
+      tabBtnLibrary.className = "rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-700 px-3 py-1.5 text-xs font-semibold transition";
+      tabBtnAdmin.className = (currentUser && currentUser.role === 'admin' ? '' : 'hidden ') +
+        "rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-700 px-3 py-1.5 text-xs font-semibold transition";
+
+      if (viewName === 'library') {
+        viewLibrary.classList.remove('hidden');
+        tabBtnLibrary.className = "rounded-lg bg-[#004225] text-white px-3 py-1.5 text-xs font-semibold transition";
+        renderProjectsGrid();
+      } else if (viewName === 'admin') {
+        viewAdmin.classList.remove('hidden');
+        tabBtnAdmin.className = "rounded-lg bg-[#004225] text-white px-3 py-1.5 text-xs font-semibold transition";
+        renderAdminUsersTable();
+      } else if (viewName === 'studio') {
+        viewStudio.classList.remove('hidden');
+        studioBreadcrumb.classList.remove('hidden');
+        studioBreadcrumb.classList.add('flex');
+        studioTopActions.classList.remove('hidden');
+        studioTopActions.classList.add('flex');
+        onWindowResize();
+        buildAccurateStructuralShell();
+      }
+    }
+
+    document.getElementById('login-form').addEventListener('submit', (e) => {
+      e.preventDefault();
+      usersList = loadUsers();
+      const u = document.getElementById('login-user').value.trim().toLowerCase();
+      const p = document.getElementById('login-pass').value.trim();
+      const found = usersList.find(usr => usr.username.toLowerCase() === u && usr.password === p);
+
+      if (found) {
+        currentUser = found;
+        document.getElementById('login-error').classList.add('hidden');
+        document.getElementById('current-user-pill').textContent = `${found.username} (${found.role})`;
+        viewLogin.classList.add('hidden');
+        if (found.username === 'admin') {
+          switchView('admin');
+        } else {
+          switchView('library');
+        }
+      } else {
+        document.getElementById('login-error').classList.remove('hidden');
+      }
+    });
+
+    document.getElementById('btn-logout').addEventListener('click', () => {
+      currentUser = null;
+      document.getElementById('login-pass').value = '';
+      viewLogin.classList.remove('hidden');
+    });
+
+    document.getElementById('nav-brand-home').addEventListener('click', () => switchView('library'));
+    tabBtnLibrary.addEventListener('click', () => switchView('library'));
+    tabBtnAdmin.addEventListener('click', () => switchView('admin'));
+
+    // --- E. ADMIN PORTAL: ADD / REMOVE USERS & CLOUD CONFIG ---
+    function renderAdminUsersTable() {
+      usersList = loadUsers();
+      document.getElementById('user-count-pill').textContent = `${usersList.length} Users`;
+      const tbody = document.getElementById('admin-users-tbody');
+      tbody.innerHTML = '';
+
+      usersList.forEach((u) => {
+        const tr = document.createElement('tr');
+        const isProtected = u.username === 'anurag' || u.username === 'admin';
+        tr.innerHTML = `
+          <td class="py-3 font-semibold text-slate-800">${u.username}</td>
+          <td class="py-3 font-mono-tech text-slate-500">${u.password}</td>
+          <td class="py-3">
+            <span class="rounded-full px-2 py-0.5 text-[10px] font-semibold ${
+              u.role === 'admin' ? 'bg-amber-50 text-amber-800 border border-amber-200' : 'bg-slate-100 text-slate-700'
+            }">${u.role}</span>
+          </td>
+          <td class="py-3 text-right">
+            ${isProtected
+              ? `<span class="text-[11px] text-slate-400">Core Admin</span>`
+              : `<button type="button" data-del-user="${u.username}" class="text-red-600 hover:underline font-semibold">Remove</button>`
+            }
+          </td>
+        `;
+        tbody.appendChild(tr);
+      });
+
+      tbody.querySelectorAll('[data-del-user]').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          const target = btn.getAttribute('data-del-user');
+          usersList = usersList.filter(usr => usr.username !== target);
+          saveUsers(usersList);
+          renderAdminUsersTable();
+        });
+      });
+
+      const cfg = loadConfig();
+      document.getElementById('cfg-supabase-url').value = cfg.supabaseUrl || '';
+      document.getElementById('cfg-supabase-key').value = cfg.supabaseKey || '';
+      document.getElementById('cfg-gemini-key').value = cfg.geminiKey || '';
+      document.getElementById('db-status-badge').textContent =
+        cfg.supabaseUrl ? 'Supabase Cloud Sync Enabled' : 'Local Persistence Active';
+    }
+
+    document.getElementById('admin-add-user-form').addEventListener('submit', (e) => {
+      e.preventDefault();
+      const uname = document.getElementById('new-user-name').value.trim().toLowerCase();
+      const upass = document.getElementById('new-user-pass').value.trim();
+      const urole = document.getElementById('new-user-role').value;
+      if (!uname || !upass) return;
+
+      usersList = loadUsers().filter(u => u.username.toLowerCase() !== uname);
+      usersList.push({ username: uname, password: upass, role: urole });
+      saveUsers(usersList);
+      document.getElementById('new-user-name').value = '';
+      document.getElementById('new-user-pass').value = '';
+      renderAdminUsersTable();
+    });
+
+    document.getElementById('admin-config-form').addEventListener('submit', (e) => {
+      e.preventDefault();
+      saveConfig({
+        supabaseUrl: document.getElementById('cfg-supabase-url').value.trim(),
+        supabaseKey: document.getElementById('cfg-supabase-key').value.trim(),
+        geminiKey: document.getElementById('cfg-gemini-key').value.trim()
+      });
+      renderAdminUsersTable();
+    });
+
+    // --- F. PROJECT LIBRARY DASHBOARD: LIST, OPEN, RENAME, DELETE ---
+    function drawMiniThumbnail(canvas, proj) {
+      const ctx = canvas.getContext('2d');
+      ctx.clearRect(0, 0, canvas.width, canvas.height);
+      ctx.fillStyle = '#FAF9F5';
+      ctx.fillRect(0, 0, canvas.width, canvas.height);
+
+      const scale = 0.14;
+      const cx = canvas.width / 2;
+      const cy = canvas.height / 2;
+
+      (proj.slabs || []).forEach((r) => {
+        const x = cx + r.x1 * scale;
+        const y = cy + r.z1 * scale;
+        const w = (r.x2 - r.x1) * scale;
+        const d = (r.z2 - r.z1) * scale;
+        ctx.fillStyle = r.color || '#EFECE6';
+        ctx.fillRect(x, y, w, d);
+        ctx.strokeStyle = '#004225';
+        ctx.lineWidth = 1.4;
+        ctx.strokeRect(x, y, w, d);
+      });
+    }
+
+    function renderProjectsGrid() {
+      projectsList = loadProjects();
+      const grid = document.getElementById('projects-grid');
+      grid.innerHTML = '';
+
+      projectsList.forEach((proj) => {
+        const card = document.createElement('div');
+        card.className = "rounded-2xl border border-[#E4E4E0] bg-white p-5 shadow-sm hover:shadow-md transition flex flex-col justify-between";
+        card.innerHTML = `
+          <div>
+            <div class="relative rounded-xl border border-slate-100 bg-[#FAF9F5] p-2 mb-4 flex items-center justify-center">
+              <canvas class="proj-thumb-canvas w-full h-36 rounded-lg" width="260" height="150"></canvas>
+              <span class="absolute top-3 right-3 rounded-md bg-white/90 border border-slate-200 px-2 py-0.5 font-mono-tech text-[10px] font-semibold text-slate-700">
+                ${proj.sqft || 818} sq.ft • 1:1
+              </span>
+            </div>
+            <h3 class="text-sm font-bold text-slate-900 truncate">${proj.title}</h3>
+            <p class="text-[11px] text-slate-400 mt-0.5 font-mono-tech">
+              ${(proj.slabs || []).length} Rooms • ${(proj.walls || []).length} Wall Axes • Updated ${proj.updatedAt || 'Today'}
+            </p>
+          </div>
+
+          <div class="mt-5 pt-3.5 border-t border-slate-100 flex items-center justify-between gap-2">
+            <button type="button" data-open-id="${proj.id}"
+              class="flex-1 rounded-lg bg-[#004225] hover:bg-[#00331c] py-2 text-xs font-semibold text-white transition">
+              Open in 3D Studio
+            </button>
+            <button type="button" data-rename-id="${proj.id}"
+              class="rounded-lg border border-slate-200 hover:bg-slate-50 px-2.5 py-2 text-xs font-medium text-slate-600 transition">
+              Rename
+            </button>
+            <button type="button" data-delete-id="${proj.id}"
+              class="rounded-lg border border-red-200 hover:bg-red-50 px-2.5 py-2 text-xs font-medium text-red-600 transition">
+              Delete
+            </button>
+          </div>
+        `;
+        grid.appendChild(card);
+        drawMiniThumbnail(card.querySelector('.proj-thumb-canvas'), proj);
+      });
+
+      grid.querySelectorAll('[data-open-id]').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          const pid = btn.getAttribute('data-open-id');
+          activeProject = projectsList.find(p => p.id === pid) || projectsList[0];
+          switchView('studio');
+        });
+      });
+
+      grid.querySelectorAll('[data-rename-id]').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          renameTargetId = btn.getAttribute('data-rename-id');
+          const p = projectsList.find(item => item.id === renameTargetId);
+          if (!p) return;
+          document.getElementById('rename-input').value = p.title;
+          document.getElementById('modal-rename').classList.remove('hidden');
+        });
+      });
+
+      grid.querySelectorAll('[data-delete-id]').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          const delId = btn.getAttribute('data-delete-id');
+          projectsList = projectsList.filter(p => p.id !== delId);
+          saveProjects(projectsList);
+          renderProjectsGrid();
+        });
+      });
+    }
+
+    document.getElementById('btn-cancel-rename').addEventListener('click', () => {
+      document.getElementById('modal-rename').classList.add('hidden');
+    });
+
+    document.getElementById('btn-save-rename').addEventListener('click', () => {
+      const val = document.getElementById('rename-input').value.trim();
+      if (val && renameTargetId) {
+        const p = projectsList.find(item => item.id === renameTargetId);
+        if (p) {
+          p.title = val;
+          saveProjects(projectsList);
+          renderProjectsGrid();
+        }
+      }
+      document.getElementById('modal-rename').classList.add('hidden');
+    });
+
+    // --- G. NEW PROJECT MODAL: UPLOAD PDF / PNG / JPEG + CHAT GENERATION ---
+    const modalNew = document.getElementById('modal-new-project');
+    document.getElementById('btn-open-new-project').addEventListener('click', () => {
+      uploadedPlanDataUrl = null;
+      document.getElementById('np-title').value = '';
+      document.getElementById('np-chat-prompt').value = '';
+      document.getElementById('np-file-status').textContent = 'No file selected yet (or use chat room dimensions)';
+      const pCanvas = document.getElementById('np-preview-canvas');
+      pCanvas.getContext('2d').clearRect(0, 0, pCanvas.width, pCanvas.height);
+      modalNew.classList.remove('hidden');
+    });
+
+    document.getElementById('btn-close-new-modal').addEventListener('click', () => modalNew.classList.add('hidden'));
+    document.getElementById('btn-cancel-new-modal').addEventListener('click', () => modalNew.classList.add('hidden'));
+
+    document.getElementById('np-fill-sample-prompt').addEventListener('click', () => {
+      document.getElementById('np-chat-prompt').value =
+        "Living_Dining 18x14, Master_Bedroom 14x12, Bedroom_2 12x10, Kitchen 10x8, Toilet 7x4.5, Balcony 12x4";
+    });
+
+    document.getElementById('np-file-input').addEventListener('change', async (e) => {
+      const file = e.target.files[0];
+      if (!file) return;
+      document.getElementById('np-file-status').textContent = `Loaded: ${file.name} (${(file.size / 1024).toFixed(1)} KB)`;
+      const pCanvas = document.getElementById('np-preview-canvas');
+      const ctx = pCanvas.getContext('2d');
+
+      if (file.type === 'application/pdf' && window.pdfjsLib) {
+        const arrayBuf = await file.arrayBuffer();
+        const pdf = await window.pdfjsLib.getDocument({ data: arrayBuf }).promise;
+        const page = await pdf.getPage(1);
+        const vp = page.getViewport({ scale: 1.0 });
+        pCanvas.width = vp.width;
+        pCanvas.height = vp.height;
+        await page.render({ canvasContext: ctx, viewport: vp }).promise;
+        uploadedPlanDataUrl = pCanvas.toDataURL('image/png');
+      } else {
+        const reader = new FileReader();
+        reader.onload = (ev) => {
+          const img = new Image();
+          img.onload = () => {
+            pCanvas.width = img.width;
+            pCanvas.height = img.height;
+            ctx.drawImage(img, 0, 0);
+            uploadedPlanDataUrl = pCanvas.toDataURL('image/png');
+          };
+          img.src = ev.target.result;
+        };
+        reader.readAsDataURL(file);
+      }
+    });
+
+    document.getElementById('new-project-form').addEventListener('submit', (e) => {
+      e.preventDefault();
+      const title = document.getElementById('np-title').value.trim();
+      const rawCeil = parseFloat(document.getElementById('np-ceiling').value) || 304.8;
+      const ceilingCm = rawCeil < 25 ? rawCeil * 30.48 : rawCeil;
+      const promptText = document.getElementById('np-chat-prompt').value.trim();
+
+      const newProj = generateFlushPlanFromPrompt(title, ceilingCm, promptText, uploadedPlanDataUrl);
+      projectsList.unshift(newProj);
+      saveProjects(projectsList);
+      activeProject = newProj;
+      modalNew.classList.add('hidden');
+      switchView('studio');
+    });
+
+    // Toggle between 2D CAD Wall Graph and Uploaded Raw 2D Plan Image in Left Panel
+    const btnShowCad = document.getElementById('btn-show-cad-graph');
+    const btnShowRaw = document.getElementById('btn-show-raw-plan');
+    const cadCanvasEl = document.getElementById('cad-2d-canvas');
+    const rawImgEl = document.getElementById('uploaded-plan-img');
+
+    btnShowCad.addEventListener('click', () => {
+      cadCanvasEl.classList.remove('hidden');
+      rawImgEl.classList.add('hidden');
+      btnShowCad.className = "rounded bg-white px-2 py-0.5 font-semibold text-slate-800 shadow-sm";
+      btnShowRaw.className = "rounded px-2 py-0.5 font-medium text-slate-500";
+    });
+
+    btnShowRaw.addEventListener('click', () => {
+      if (activeProject && activeProject.planImageDataUrl) {
+        rawImgEl.src = activeProject.planImageDataUrl;
+        rawImgEl.classList.remove('hidden');
+        cadCanvasEl.classList.add('hidden');
+        btnShowRaw.className = "rounded bg-white px-2 py-0.5 font-semibold text-slate-800 shadow-sm";
+        btnShowCad.className = "rounded px-2 py-0.5 font-medium text-slate-500";
+      } else {
+        logBackend("No custom raster image attached to this project; showing CAD graph.");
+      }
+    });
+
+    // --- H. THREE.JS 1:1 STUDIO ENGINE ---
+    const viewportEl = document.getElementById('three-viewport');
+    const scene = new THREE.Scene();
+    scene.background = new THREE.Color('#EFECE6');
+
+    const camera = new THREE.PerspectiveCamera(48, 1, 5, 12000);
+    camera.position.set(-720, 880, 1020);
+
+    const renderer = new THREE.WebGLRenderer({ antialias: true });
+    renderer.shadowMap.enabled = true;
+    renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+    viewportEl.appendChild(renderer.domElement);
+
+    const controls = new THREE.OrbitControls(camera, renderer.domElement);
+    controls.enableDamping = true;
+    controls.dampingFactor = 0.06;
+    controls.target.set(0, 110, 0);
+
+    const gridHelper = new THREE.GridHelper(2200, 22, 0xC59341, 0xDFDCD5);
+    gridHelper.position.y = -1;
+    scene.add(gridHelper);
+
+    const ambientLight = new THREE.AmbientLight(0xffffff, 0.72);
+    scene.add(ambientLight);
+
+    const sunLight = new THREE.DirectionalLight(0xfff7e8, 0.95);
+    sunLight.position.set(-850, 1150, 650);
+    sunLight.castShadow = true;
+    sunLight.shadow.mapSize.width = 2048;
+    sunLight.shadow.mapSize.height = 2048;
+    const d = 1050;
+    sunLight.shadow.camera.left = -d;
+    sunLight.shadow.camera.right = d;
+    sunLight.shadow.camera.top = d;
+    sunLight.shadow.camera.bottom = -d;
+    sunLight.shadow.camera.near = 50;
+    sunLight.shadow.camera.far = 3500;
+    scene.add(sunLight);
+
+    const archGroup = new THREE.Group();
+    archGroup.name = "LEAP_1to1_FlushCorner_Shell";
+    scene.add(archGroup);
+
+    const humanGroup = new THREE.Group();
+    const figMat = new THREE.MeshStandardMaterial({ color: 0x004225, roughness: 0.5 });
+    const bodyMesh = new THREE.Mesh(new THREE.CylinderGeometry(16, 14, 140, 20), figMat);
+    bodyMesh.position.y = SLAB_H + 70;
+    const headMesh = new THREE.Mesh(new THREE.SphereGeometry(13, 20, 20), figMat);
+    headMesh.position.y = SLAB_H + 155;
+    humanGroup.add(bodyMesh, headMesh);
+    humanGroup.position.set(-140, 0, 60);
+    scene.add(humanGroup);
+
+    document.getElementById('toggle-human-ref').addEventListener('change', (e) => {
+      humanGroup.visible = e.target.checked;
+    });
+
+    const consoleEl = document.getElementById('backend-console');
+    function logBackend(msg, highlight = false) {
+      const time = new Date().toLocaleTimeString('en-US', { hour12: false });
+      const row = document.createElement('div');
+      row.className = highlight ? 'text-[#004225] font-semibold' : 'text-slate-500';
+      row.textContent = `${time}  ${msg}`;
+      consoleEl.appendChild(row);
+      consoleEl.scrollTop = consoleEl.scrollHeight;
+    }
+
+    let spawnedMeshes = [];
+    let doorPivots = [];
+    let selectedMesh = null;
+
+    function addSeparateMesh(id, category, label, geom, colorHex, x, y, z, dimsCm, isGlass = false) {
+      const mat = new THREE.MeshStandardMaterial({
+        color: new THREE.Color(colorHex),
+        roughness: isGlass ? 0.08 : 0.78,
+        metalness: isGlass ? 0.1 : 0.02,
+        transparent: isGlass,
+        opacity: isGlass ? 0.35 : 1.0
+      });
+      const mesh = new THREE.Mesh(geom, mat);
+      mesh.name = id;
+      mesh.castShadow = !isGlass;
+      mesh.receiveShadow = true;
+      mesh.position.set(x, y, z);
+      mesh.userData = {
+        id, category, label,
+        basePos: new THREE.Vector3(x, y, z),
+        dimsCm
+      };
+
+      const edges = new THREE.EdgesGeometry(geom);
+      const lineMat = new THREE.LineBasicMaterial({
+        color: isGlass ? 0x0284c7 : 0x94a3b8,
+        transparent: true,
+        opacity: isGlass ? 0.45 : 0.32
+      });
+      mesh.add(new THREE.LineSegments(edges, lineMat));
+
+      archGroup.add(mesh);
+      spawnedMeshes.push(mesh);
+      return mesh;
+    }
+
+    function spawnWallBox(id, label, axis, fixedCoord, s1, s2, yBottom, yTop, thickness, colorHex = "#FFFFFF") {
+      const len = s2 - s1;
+      const h = yTop - yBottom;
+      if (len <= 0.5 || h <= 0.5) return;
+      const midS = (s1 + s2) / 2;
+      const midY = SLAB_H + yBottom + h / 2;
+
+      if (axis === "X") {
+        addSeparateMesh(id, "WallSegment", label, new THREE.BoxGeometry(len, h, thickness), colorHex, midS, midY, fixedCoord, [len, h, thickness]);
+      } else {
+        addSeparateMesh(id, "WallSegment", label, new THREE.BoxGeometry(thickness, h, len), colorHex, fixedCoord, midY, midS, [thickness, h, len]);
+      }
+    }
+
+    function spawnJoineryInHole(op, axis, fixedCoord, holeCenterS, wallT) {
+      const frameT = 5.0;
+      const frameDepth = wallT + 2.0;
+      const yBottom = SLAB_H + op.bottom;
+
+      if (op.type === "Door") {
+        const frameW = axis === "X" ? op.w : frameDepth;
+        const frameD = axis === "X" ? frameDepth : op.w;
+        addSeparateMesh(
+          `Frame_${op.id}`, "DoorFrame", `${op.code} Timber Frame`,
+          new THREE.BoxGeometry(frameW, frameT, frameD), "#6D452B",
+          axis === "X" ? holeCenterS : fixedCoord,
+          yBottom + op.h - frameT / 2,
+          axis === "X" ? fixedCoord : holeCenterS,
+          [frameW, op.h, frameD]
+        );
+
+        const leafW = op.w - 4;
+        const leafH = op.h - 5;
+        const leafT = 4.5;
+        const leafGeom = axis === "X"
+          ? new THREE.BoxGeometry(leafW, leafH, leafT)
+          : new THREE.BoxGeometry(leafT, leafH, leafW);
+
+        if (axis === "X") leafGeom.translate(leafW / 2, 0, 0);
+        else leafGeom.translate(0, 0, leafW / 2);
+
+        const hingeX = axis === "X" ? (holeCenterS - leafW / 2) : fixedCoord;
+        const hingeZ = axis === "X" ? fixedCoord : (holeCenterS - leafW / 2);
+        const leafMesh = addSeparateMesh(
+          `Leaf_${op.id}`, "DoorLeaf", `${op.code} Oak Door Leaf`,
+          leafGeom, "#8C583A", hingeX, yBottom + leafH / 2, hingeZ, [leafW, leafH, leafT]
+        );
+        leafMesh.userData.axis = axis;
+        doorPivots.push(leafMesh);
+      } else {
+        const glassW = axis === "X" ? (op.w - 6) : 2.5;
+        const glassD = axis === "X" ? 2.5 : (op.w - 6);
+        addSeparateMesh(
+          `Glass_${op.id}`, "WindowGlass", `${op.code} Architectural Glass`,
+          new THREE.BoxGeometry(glassW, op.h - 6, glassD), "#7DD3FC",
+          axis === "X" ? holeCenterS : fixedCoord, yBottom + op.h / 2, axis === "X" ? fixedCoord : holeCenterS,
+          [glassW, op.h, glassD], true
+        );
+
+        const barW = axis === "X" ? op.w : frameDepth;
+        const barD = axis === "X" ? frameDepth : op.w;
+        addSeparateMesh(
+          `WinFrame_${op.id}`, "WindowFrame", `${op.code} Window Sill Frame`,
+          new THREE.BoxGeometry(barW, 5.0, barD), "#475569",
+          axis === "X" ? holeCenterS : fixedCoord, yBottom + 2.5, axis === "X" ? fixedCoord : holeCenterS,
+          [barW, 5.0, barD]
+        );
+      }
+    }
+
+    function buildAccurateStructuralShell() {
+      if (!activeProject) activeProject = projectsList[0];
+      while (archGroup.children.length > 0) {
+        archGroup.remove(archGroup.children[0]);
+      }
+      spawnedMeshes = [];
+      doorPivots = [];
+      selectedMesh = null;
+
+      const ceilH = Number(activeProject.ceilingCm) || 304.8;
+      document.getElementById('active-project-title').textContent = activeProject.title;
+      document.getElementById('active-project-meta').textContent = `${activeProject.sqft || 818} sq.ft • 1:1 cm`;
+
+      (activeProject.slabs || []).forEach((r) => {
+        const w = r.x2 - r.x1;
+        const d = r.z2 - r.z1;
+        const cx = (r.x1 + r.x2) / 2;
+        const cz = (r.z1 + r.z2) / 2;
+        addSeparateMesh(r.id, "FloorSlab", r.label, new THREE.BoxGeometry(w, SLAB_H, d), r.color || "#EFECE6", cx, SLAB_H / 2, cz, [w, SLAB_H, d]);
+      });
+
+      (activeProject.walls || []).forEach((w) => {
+        const sStart = w.axis === "X" ? w.x1 : w.z1;
+        const sEnd = w.axis === "X" ? w.x2 : w.z2;
+        const fixed = w.axis === "X" ? w.z : w.x;
+        const totalLen = sEnd - sStart;
+        const wallColor = w.t > 15 ? "#FFFFFF" : "#F8F7F4";
+
+        if (!w.openings || w.openings.length === 0) {
+          spawnWallBox(w.id, `${w.id} (Full Wall)`, w.axis, fixed, sStart, sEnd, 0, ceilH, w.t, wallColor);
+        } else {
+          const sortedOps = [...w.openings].sort((a, b) => a.ratio - b.ratio);
+          let cursor = sStart;
+
+          sortedOps.forEach((op, idx) => {
+            const centerS = sStart + totalLen * op.ratio;
+            const opStart = Math.max(cursor + 8, centerS - op.w / 2);
+            const opEnd = Math.min(sEnd - 8, centerS + op.w / 2);
+
+            if (opStart > cursor + 1) {
+              spawnWallBox(`${w.id}_Pier_${idx + 1}`, `${w.id} — Wall Pier`, w.axis, fixed, cursor, opStart, 0, ceilH, w.t, wallColor);
+            }
+            const lintelBottom = op.bottom + op.h;
+            if (ceilH > lintelBottom + 1) {
+              spawnWallBox(`${w.id}_Lintel_${op.id}`, `${w.id} — Lintel above ${op.code}`, w.axis, fixed, opStart, opEnd, lintelBottom, ceilH, w.t, wallColor);
+            }
+            if (op.bottom > 1) {
+              spawnWallBox(`${w.id}_Sill_${op.id}`, `${w.id} — Sill below ${op.code}`, w.axis, fixed, opStart, opEnd, 0, op.bottom, w.t, wallColor);
+            }
+            spawnJoineryInHole(op, w.axis, fixed, (opStart + opEnd) / 2, w.t);
+            cursor = opEnd;
+          });
+
+          if (sEnd > cursor + 1) {
+            spawnWallBox(`${w.id}_Pier_End`, `${w.id} — End Wall Pier`, w.axis, fixed, cursor, sEnd, 0, ceilH, w.t, wallColor);
+          }
+        }
+      });
+
+      setDoorSwingAngle(Number(document.getElementById('door-slider').value));
+      document.getElementById('mesh-count-badge').textContent = spawnedMeshes.length;
+      logBackend(`Loaded [${activeProject.title}] (${spawnedMeshes.length} separate 1:1 actors).`, true);
+      renderOutliner();
+      draw2DCADPreview();
+    }
+
+    // --- I. STUDIO INTERACTIVITY & CHAT ---
+    function setDoorSwingAngle(deg) {
+      document.getElementById('door-val-label').textContent = `${deg}°`;
+      const rad = (deg * Math.PI) / 180;
+      doorPivots.forEach((leaf) => {
+        leaf.rotation.y = leaf.userData.axis === "X" ? -rad : rad;
+      });
+    }
+
+    document.getElementById('door-slider').addEventListener('input', (e) => setDoorSwingAngle(Number(e.target.value)));
+
+    function applyExplode(cmOffset) {
+      document.getElementById('explode-val-label').textContent = `${cmOffset} cm`;
+      const factor = cmOffset / 100;
+      spawnedMeshes.forEach((m) => {
+        const base = m.userData.basePos;
+        const dx = base.x * 0.35 * factor;
+        const dz = base.z * 0.35 * factor;
+        let dy = 0;
+        if (m.userData.category.includes('Door') || m.userData.category.includes('Window')) dy = 85 * factor;
+        m.position.set(base.x + dx, base.y + dy, base.z + dz);
+      });
+    }
+
+    document.getElementById('explode-slider').addEventListener('input', (e) => applyExplode(Number(e.target.value)));
+
+    document.getElementById('sun-slider').addEventListener('input', (e) => {
+      const hr = Number(e.target.value);
+      const whole = Math.floor(hr);
+      const mins = (hr % 1) === 0.5 ? '30' : '00';
+      document.getElementById('sun-val-label').textContent = `${String(whole).padStart(2, '0')}:${mins}`;
+      const angle = ((hr - 6) / 14) * Math.PI;
+      sunLight.position.set(Math.cos(angle) * 1200, Math.max(220, Math.sin(angle) * 1200), 550);
+    });
+
+    const btnOrbit = document.getElementById('btn-orbit-view');
+    const btnEye = document.getElementById('btn-eye-level');
+
+    btnEye.addEventListener('click', () => {
+      camera.position.set(-140, SLAB_H + 165, 160);
+      controls.target.set(0, SLAB_H + 155, -220);
+      controls.update();
+      btnEye.className = 'rounded-md bg-white px-2.5 py-1 text-xs font-medium text-slate-800 shadow-sm transition';
+      btnOrbit.className = 'rounded-md px-2.5 py-1 text-xs font-medium text-slate-500 hover:text-slate-800 transition';
+    });
+
+    btnOrbit.addEventListener('click', () => {
+      camera.position.set(-720, 880, 1020);
+      controls.target.set(0, 110, 0);
+      controls.update();
+      btnOrbit.className = 'rounded-md bg-white px-2.5 py-1 text-xs font-medium text-slate-800 shadow-sm transition';
+      btnEye.className = 'rounded-md px-2.5 py-1 text-xs font-medium text-slate-500 hover:text-slate-800 transition';
+    });
+
+    const raycaster = new THREE.Raycaster();
+    const mouse = new THREE.Vector2();
+    let downPt = { x: 0, y: 0 };
+
+    renderer.domElement.addEventListener('pointerdown', (e) => { downPt = { x: e.clientX, y: e.clientY }; });
+    renderer.domElement.addEventListener('pointerup', (e) => {
+      if (Math.hypot(e.clientX - downPt.x, e.clientY - downPt.y) > 5) return;
+      const rect = renderer.domElement.getBoundingClientRect();
+      mouse.x = ((e.clientX - rect.left) / rect.width) * 2 - 1;
+      mouse.y = -((e.clientY - rect.top) / rect.height) * 2 + 1;
+      raycaster.setFromCamera(mouse, camera);
+      const hits = raycaster.intersectObjects(spawnedMeshes, false);
+      if (hits.length > 0) selectMesh(hits[0].object);
+    });
+
+    function selectMesh(mesh) {
+      if (selectedMesh && selectedMesh.material) selectedMesh.material.emissive.setHex(0x000000);
+      selectedMesh = mesh;
+      selectedMesh.material.emissive.setHex(0x22382c);
+      const [w, h, d] = mesh.userData.dimsCm;
+      document.getElementById('selected-mesh-info').textContent =
+        `${mesh.userData.id}  •  ${w.toFixed(1)} × ${d.toFixed(1)} × ${h.toFixed(1)} cm  (${mesh.userData.label})`;
+      renderOutliner();
+    }
+
+    document.querySelectorAll('.mat-swatch').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        if (!selectedMesh) return;
+        selectedMesh.material.color.set(btn.getAttribute('data-color'));
+      });
+    });
+
+    document.getElementById('btn-toggle-selected-vis').addEventListener('click', () => {
+      if (!selectedMesh) return;
+      selectedMesh.visible = !selectedMesh.visible;
+      renderOutliner();
+    });
+
+    function renderOutliner() {
+      const container = document.getElementById('outliner-list');
+      container.innerHTML = '';
+      spawnedMeshes.forEach((m) => {
+        const isSel = selectedMesh && selectedMesh.userData.id === m.userData.id;
+        const row = document.createElement('div');
+        row.className = `flex items-center justify-between px-2.5 py-1.5 rounded-md cursor-pointer transition ${
+          isSel ? 'bg-[#004225] text-white font-medium' : 'hover:bg-slate-100 text-slate-700'
+        }`;
+        row.innerHTML = `
+          <div class="flex items-center gap-2 truncate">
+            <span class="inline-block w-1.5 h-1.5 rounded-full ${m.visible ? (isSel ? 'bg-[#C59341]' : 'bg-emerald-600') : 'bg-slate-300'}"></span>
+            <span class="truncate font-mono-tech text-[11px]">${m.userData.id}</span>
+          </div>
+          <span class="text-[10px] ${isSel ? 'text-emerald-200' : 'text-slate-400'} ml-1">${m.userData.category}</span>
+        `;
+        row.addEventListener('click', () => selectMesh(m));
+        container.appendChild(row);
+      });
+    }
+
+    function draw2DCADPreview() {
+      if (!activeProject) return;
+      const canvas = document.getElementById('cad-2d-canvas');
+      const ctx = canvas.getContext('2d');
+      ctx.clearRect(0, 0, canvas.width, canvas.height);
+      ctx.fillStyle = '#FFFFFF';
+      ctx.fillRect(0, 0, canvas.width, canvas.height);
+
+      const scale = 0.16;
+      const cx = canvas.width / 2;
+      const cy = canvas.height / 2;
+
+      (activeProject.slabs || []).forEach((r) => {
+        const x = cx + r.x1 * scale;
+        const y = cy + r.z1 * scale;
+        const w = (r.x2 - r.x1) * scale;
+        const d = (r.z2 - r.z1) * scale;
+        ctx.fillStyle = '#F8F7F4';
+        ctx.fillRect(x, y, w, d);
+        ctx.fillStyle = '#64748B';
+        ctx.font = '500 8px Inter, sans-serif';
+        ctx.fillText(r.label.split(' ')[0].toUpperCase(), x + 4, y + d / 2 + 3);
+      });
+
+      (activeProject.walls || []).forEach((w) => {
+        ctx.strokeStyle = '#0F172A';
+        ctx.lineWidth = w.t > 15 ? 2.6 : 1.5;
+        ctx.beginPath();
+        if (w.axis === 'X') {
+          ctx.moveTo(cx + w.x1 * scale, cy + w.z * scale);
+          ctx.lineTo(cx + w.x2 * scale, cy + w.z * scale);
+        } else {
+          ctx.moveTo(cx + w.x * scale, cy + w.z1 * scale);
+          ctx.lineTo(cx + w.x * scale, cy + w.z2 * scale);
+        }
+        ctx.stroke();
+
+        (w.openings || []).forEach((op) => {
+          ctx.strokeStyle = op.type === 'Door' ? '#C59341' : '#0284C7';
+          ctx.lineWidth = 3.0;
+          const sStart = w.axis === 'X' ? w.x1 : w.z1;
+          const sEnd = w.axis === 'X' ? w.x2 : w.z2;
+          const c = sStart + (sEnd - sStart) * op.ratio;
+          ctx.beginPath();
+          if (w.axis === 'X') {
+            ctx.moveTo(cx + (c - op.w / 2) * scale, cy + w.z * scale);
+            ctx.lineTo(cx + (c + op.w / 2) * scale, cy + w.z * scale);
+          } else {
+            ctx.moveTo(cx + w.x * scale, cy + (c - op.w / 2) * scale);
+            ctx.lineTo(cx + w.x * scale, cy + (c + op.w / 2) * scale);
+          }
+          ctx.stroke();
+        });
+      });
+    }
+
+    const chatMessages = document.getElementById('chat-messages');
+    function addChat(sender, html) {
+      const div = document.createElement('div');
+      div.className = sender === 'user'
+        ? 'ml-8 rounded-xl bg-[#004225] px-3.5 py-2.5 text-white font-medium shadow-sm'
+        : 'mr-4 rounded-xl bg-[#FAF9F6] border border-slate-200/80 px-3.5 py-2.5 text-slate-700 leading-relaxed';
+      div.innerHTML = html;
+      chatMessages.appendChild(div);
+      chatMessages.scrollTop = chatMessages.scrollHeight;
+    }
+
+    function runChatCommand(cmd) {
+      addChat('user', cmd);
+      const q = cmd.toLowerCase();
+
+      // Check if user typed a new room layout schedule directly in chat (e.g. "Living 20x15, Bed 14x12")
+      if (/(\d+)\s*[xX×]\s*(\d+)/.test(cmd)) {
+        const rebuilt = generateFlushPlanFromPrompt(activeProject.title, activeProject.ceilingCm, cmd, activeProject.planImageDataUrl);
+        activeProject.slabs = rebuilt.slabs;
+        activeProject.walls = rebuilt.walls;
+        activeProject.sqft = rebuilt.sqft;
+        saveProjects(projectsList);
+        buildAccurateStructuralShell();
+        addChat('ai', `Re-generated 1:1 structural shell from your room schedule (<b>${activeProject.sqft} sq.ft</b>, <b>${spawnedMeshes.length} separate actors</b> with 0.0mm flush corners).`);
+        return;
+      }
+
+      if (q.includes('open') && q.includes('door')) {
+        const m = q.match(/(\d+)/);
+        const deg = m ? Math.min(90, Number(m[1])) : 85;
+        document.getElementById('door-slider').value = deg;
+        setDoorSwingAngle(deg);
+        addChat('ai', `Rotated all hinged door leaves to <b>${deg}°</b>.`);
+        return;
+      }
+      if (q.includes('close') && q.includes('door')) {
+        document.getElementById('door-slider').value = 0;
+        setDoorSwingAngle(0);
+        addChat('ai', 'Closed all door leaves to <b>0°</b>.');
+        return;
+      }
+      if (q.includes('flush') || q.includes('0cm') || q.includes('reset')) {
+        document.getElementById('explode-slider').value = 0;
+        applyExplode(0);
+        addChat('ai', 'Restored <b>0.0 mm flush corner alignment</b>.');
+        return;
+      }
+      if (q.includes('explode')) {
+        const m = q.match(/(\d+)/);
+        const val = m ? Math.min(100, Number(m[1])) : 45;
+        document.getElementById('explode-slider').value = val;
+        applyExplode(val);
+        addChat('ai', `Separated all <b>${spawnedMeshes.length} non-connected structural actors</b> by <b>${val} cm</b>.`);
+        return;
+      }
+      if (q.includes('height')) {
+        const m = q.match(/(\d+)/);
+        if (m) {
+          const val = Number(m[1]);
+          activeProject.ceilingCm = val < 25 ? val * 30.48 : val;
+          saveProjects(projectsList);
+          buildAccurateStructuralShell();
+          addChat('ai', `Updated structural ceiling height to <b>${activeProject.ceilingCm.toFixed(1)} cm</b>.`);
+          return;
+        }
+      }
+      addChat('ai', `You can type room dimensions (e.g. <i>"Living 20x15, MasterBed 14x12, Kitchen 10x8"</i>) to regenerate the 1:1 floor plan, or commands like <i>"height 330cm"</i> and <i>"open doors 85"</i>.`);
+    }
+
+    document.getElementById('chat-form').addEventListener('submit', (e) => {
+      e.preventDefault();
+      const inp = document.getElementById('chat-input');
+      if (!inp.value.trim()) return;
+      runChatCommand(inp.value.trim());
+      inp.value = '';
+    });
+
+    document.querySelectorAll('.prompt-chip').forEach((b) => {
+      b.addEventListener('click', () => runChatCommand(b.getAttribute('data-prompt')));
+    });
+
+    // --- J. FIXED 1:1 UNREAL ENGINE 5 EXPORTERS (.OBJ & .GLTF) ---
+    function downloadBlob(blob, filename) {
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = filename;
+      document.body.appendChild(a);
+      a.click();
+      document.body.removeChild(a);
+      URL.revokeObjectURL(url);
+    }
+
+    // 1. Multi-Object .OBJ Exporter (Shared 0,0,0 World Origin)
+    document.getElementById('btn-export-obj').addEventListener('click', () => {
+      const prevExplode = Number(document.getElementById('explode-slider').value);
+      applyExplode(0);
+
+      let obj = `# LEAP 1:1 Flush-Corner Structural Shell (1 Unit = 1 cm)\n`;
+      obj += `# UE5 Import Tip: Uncheck "Combine Meshes", select all imported meshes (Ctrl+A), drag into level, and set Location to (0, 0, 0)\n\n`;
+      let vOffset = 1;
+
+      spawnedMeshes.forEach((mesh) => {
+        if (!mesh.visible) return;
+        mesh.updateMatrixWorld(true);
+        const g = mesh.geometry.clone();
+        g.applyMatrix4(mesh.matrixWorld);
+        const pos = g.attributes.position;
+        const idx = g.index;
+
+        obj += `g ${mesh.userData.category}\no ${mesh.userData.id}\n`;
+        for (let i = 0; i < pos.count; i++) {
+          obj += `v ${pos.getX(i).toFixed(3)} ${pos.getY(i).toFixed(3)} ${pos.getZ(i).toFixed(3)}\n`;
+        }
+        if (idx) {
+          for (let i = 0; i < idx.count; i += 3) {
+            obj += `f ${idx.getX(i) + vOffset} ${idx.getX(i + 1) + vOffset} ${idx.getX(i + 2) + vOffset}\n`;
+          }
+        }
+        obj += `\n`;
+        vOffset += pos.count;
+      });
+
+      applyExplode(prevExplode);
+      const safeName = (activeProject.title || 'Project').replace(/[^A-Za-z0-9]/g, '_');
+      downloadBlob(new Blob([obj], { type: 'text/plain' }), `LEAP_1to1_${safeName}.obj`);
+      logBackend('Exported 1:1 Multi-Object .OBJ (shared 0,0,0 origin).', true);
+    });
+
+    // 2. Clean UE5 .GLTF Scene Graph Exporter (Strips wireframes & converts cm -> glTF meters for 1:1 UE5 import)
+    document.getElementById('btn-export-gltf').addEventListener('click', () => {
+      const prevExplode = Number(document.getElementById('explode-slider').value);
+      applyExplode(0);
+
+      const cleanExportGroup = new THREE.Group();
+      cleanExportGroup.name = "LEAP_1to1_StructuralShell";
+
+      spawnedMeshes.forEach((mesh) => {
+        if (!mesh.visible) return;
+        const cleanMesh = new THREE.Mesh(mesh.geometry.clone(), mesh.material.clone());
+        cleanMesh.name = mesh.userData.id;
+        cleanMesh.scale.set(0.01, 0.01, 0.01);
+        cleanMesh.position.set(
+          mesh.userData.basePos.x * 0.01,
+          mesh.userData.basePos.y * 0.01,
+          mesh.userData.basePos.z * 0.01
+        );
+        cleanMesh.rotation.copy(mesh.rotation);
+        cleanExportGroup.add(cleanMesh);
+      });
+
+      const exporter = new THREE.GLTFExporter();
+      exporter.parse(
+        cleanExportGroup,
+        (res) => {
+          applyExplode(prevExplode);
+          const safeName = (activeProject.title || 'Project').replace(/[^A-Za-z0-9]/g, '_');
+          downloadBlob(new Blob([JSON.stringify(res, null, 2)], { type: 'application/json' }), `LEAP_1to1_${safeName}.gltf`);
+          logBackend('Exported UE5 1:1 .GLTF (Use File -> Import into Level in UE5).', true);
+        },
+        { binary: false, onlyVisible: true }
+      );
+    });
+
+    function onWindowResize() {
+      const w = viewportEl.clientWidth || window.innerWidth - 670;
+      const h = viewportEl.clientHeight || window.innerHeight - 108;
+      camera.aspect = w / h;
+      camera.updateProjectionMatrix();
+      renderer.setSize(w, h);
+    }
+    window.addEventListener('resize', onWindowResize);
+
+    function animate() {
+      requestAnimationFrame(animate);
+      controls.update();
+      renderer.render(scene, camera);
+    }
+
+    window.addEventListener('DOMContentLoaded', () => {
+      renderProjectsGrid();
+      addChat(
+        'ai',
+        'Welcome to <b>LEAP Studio</b>. Type new room dimensions in feet (e.g. <i>"Living 18x14, MasterBed 14x12, Kitchen 10x8"</i>) to dynamically rebuild this project, or export the 1:1 non-connected meshes to Unreal Engine 5.'
+      );
+      animate();
+    });
+  </script>
+</body>
+</html>
